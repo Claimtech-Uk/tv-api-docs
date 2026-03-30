@@ -686,6 +686,7 @@ hr {
       <div class="nav-section-title">Endpoints</div>
       <a href="#upload" class="nav-link">Upload a Call</a>
       <a href="#metadata" class="nav-link">Metadata Fields</a>
+      <a href="#discovery" class="nav-link">Discovery Endpoints</a>
       <a href="#audio-formats" class="nav-link">Supported Formats</a>
 
       <div class="nav-section-title">Code Examples</div>
@@ -728,12 +729,12 @@ hr {
     <!-- Authentication -->
     <div class="section" id="authentication">
       <h2>Authentication</h2>
-      <p>Every API request requires an API key passed in the <code>X-API-Key</code> header. Each API key is scoped to a single campaign — to upload calls to different campaigns, you need a separate API key per campaign.</p>
+      <p>Every API request requires an <strong>organisation-level API key</strong> passed in the <code>X-API-Key</code> header. One key works across all your campaigns — specify <code>campaign_id</code> in the upload metadata to route calls to the correct campaign.</p>
 
       <h3>Getting Your API Key</h3>
       <ol class="steps">
         <li>Log in to TotalView</li>
-        <li>Go to your campaign → <strong>Settings</strong> → <strong>API</strong></li>
+        <li>Go to <strong>Settings</strong> → <strong>Organisation</strong> → <strong>API</strong></li>
         <li>Click <strong>Generate API Key</strong></li>
         <li>Copy the key (starts with <code>tv_</code>) — it is shown only once</li>
       </ol>
@@ -779,8 +780,8 @@ hr {
             <tr>
               <td><code>metadata</code></td>
               <td>JSON string</td>
-              <td><span class="optional">Optional</span></td>
-              <td>Call metadata — see fields below</td>
+              <td><span class="required">Required</span></td>
+              <td>Call metadata — must include <code>campaign_id</code>. See fields below.</td>
             </tr>
           </tbody>
         </table>
@@ -798,6 +799,12 @@ hr {
             <tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr>
           </thead>
           <tbody>
+            <tr>
+              <td><code>campaign_id</code></td>
+              <td>string</td>
+              <td><span class="required">Required</span></td>
+              <td>Target campaign ID — use the <a href="#discovery" style="color: var(--accent);">Discovery API</a> to find IDs</td>
+            </tr>
             <tr>
               <td><code>agent_name</code></td>
               <td>string</td>
@@ -868,6 +875,73 @@ hr {
       </div>
     </div>
 
+    <!-- Discovery Endpoints -->
+    <div class="section" id="discovery">
+      <h2>Discovery Endpoints</h2>
+      <p>Use these endpoints to find campaign IDs and agent codes for your uploads. Both endpoints use the same <code>X-API-Key</code> authentication.</p>
+
+      <h3>List Campaigns</h3>
+      <div class="endpoint">
+        <span class="method get">GET</span>
+        <span class="endpoint-path">/api/v1/campaigns</span>
+      </div>
+      <p>Returns all active campaigns in your organisation with their IDs, call counts, and check counts.</p>
+
+      <div class="code-block">
+        <div class="code-header"><span>Request</span><span class="lang-badge">bash</span></div>
+        <pre><span class="fn">curl</span> -s https://app.total-view.co.uk/api/v1/campaigns \
+  -H <span class="str">"X-API-Key: tv_your_api_key_here"</span></pre>
+      </div>
+
+      <div class="response-block">
+        <div class="response-header success"><span class="status-code">200</span><span>OK</span></div>
+        <pre>{
+  <span class="key">"success"</span>: <span class="kw">true</span>,
+  <span class="key">"campaigns"</span>: [
+    {
+      <span class="key">"id"</span>: <span class="str">"cmjhhmec70001js04m051zz1u"</span>,
+      <span class="key">"name"</span>: <span class="str">"Sales Team"</span>,
+      <span class="key">"description"</span>: <span class="str">"Outbound sales calls"</span>,
+      <span class="key">"is_active"</span>: <span class="kw">true</span>,
+      <span class="key">"transcription_provider"</span>: <span class="str">"assemblyai"</span>,
+      <span class="key">"call_count"</span>: <span class="num">1247</span>,
+      <span class="key">"check_count"</span>: <span class="num">12</span>
+    }
+  ]
+}</pre>
+      </div>
+
+      <h3>List Campaign Agents</h3>
+      <div class="endpoint">
+        <span class="method get">GET</span>
+        <span class="endpoint-path">/api/v1/campaigns/:id/agents</span>
+      </div>
+      <p>Returns all agents assigned to a campaign with their codes. Use this to find valid <code>agent_code</code> values for uploads.</p>
+
+      <div class="code-block">
+        <div class="code-header"><span>Request</span><span class="lang-badge">bash</span></div>
+        <pre><span class="fn">curl</span> -s https://app.total-view.co.uk/api/v1/campaigns/cmjhhmec70001js04m051zz1u/agents \
+  -H <span class="str">"X-API-Key: tv_your_api_key_here"</span></pre>
+      </div>
+
+      <div class="response-block">
+        <div class="response-header success"><span class="status-code">200</span><span>OK</span></div>
+        <pre>{
+  <span class="key">"success"</span>: <span class="kw">true</span>,
+  <span class="key">"campaign"</span>: { <span class="key">"id"</span>: <span class="str">"cmjhhmec70001js04m051zz1u"</span>, <span class="key">"name"</span>: <span class="str">"Sales Team"</span> },
+  <span class="key">"agents"</span>: [
+    {
+      <span class="key">"id"</span>: <span class="str">"agent_123"</span>,
+      <span class="key">"name"</span>: <span class="str">"John Smith"</span>,
+      <span class="key">"agent_code"</span>: <span class="str">"JS001"</span>,
+      <span class="key">"email"</span>: <span class="str">"john@example.com"</span>,
+      <span class="key">"status"</span>: <span class="str">"ACTIVE"</span>
+    }
+  ]
+}</pre>
+      </div>
+    </div>
+
     <!-- Examples -->
     <div class="section" id="examples">
       <h2>Code Examples</h2>
@@ -897,11 +971,12 @@ hr {
   -H <span class="str">"X-API-Key: tv_your_api_key_here"</span> \
   -F <span class="str">"file=@/path/to/call-recording.mp3;type=audio/mpeg"</span> \
   -F <span class="str">'metadata={
+    "campaign_id": "cmjhhmec70001js04m051zz1u",
     "agent_name": "John Smith",
     "agent_code": "AGT001",
     "customer_id": "CUST-12345",
     "call_type": "OUTBOUND",
-    "call_date": "2025-12-08T09:30:00Z",
+    "call_date": "2026-03-30T09:30:00Z",
     "disposition": "Sale",
     "client_reference": "CRM-REF-98765"
   }'</span></pre>
@@ -925,10 +1000,11 @@ API_URL = <span class="str">"https://app.total-view.co.uk/api/v1/calls/upload"</
         files={<span class="str">"file"</span>: (<span class="str">"call-recording.mp3"</span>, audio_file, <span class="str">"audio/mpeg"</span>)},
         data={
             <span class="str">"metadata"</span>: json.<span class="fn">dumps</span>({
+                <span class="str">"campaign_id"</span>: <span class="str">"your_campaign_id"</span>,
                 <span class="str">"agent_name"</span>: <span class="str">"John Smith"</span>,
                 <span class="str">"agent_code"</span>: <span class="str">"AGT001"</span>,
                 <span class="str">"call_type"</span>: <span class="str">"OUTBOUND"</span>,
-                <span class="str">"call_date"</span>: <span class="str">"2025-12-08T09:30:00Z"</span>,
+                <span class="str">"call_date"</span>: <span class="str">"2026-03-30T09:30:00Z"</span>,
                 <span class="str">"client_reference"</span>: <span class="str">"CRM-REF-98765"</span>
             })
         }
@@ -970,6 +1046,7 @@ call_directory = <span class="str">"/path/to/calls/"</span>
             files={<span class="str">"file"</span>: (filename, audio_file, mime_type)},
             data={
                 <span class="str">"metadata"</span>: json.<span class="fn">dumps</span>({
+                    <span class="str">"campaign_id"</span>: <span class="str">"your_campaign_id"</span>,
                     <span class="str">"agent_name"</span>: <span class="str">"John Smith"</span>,
                     <span class="str">"call_type"</span>: <span class="str">"OUTBOUND"</span>,
                     <span class="str">"client_reference"</span>: filename
@@ -1020,10 +1097,11 @@ call_directory = <span class="str">"/path/to/calls/"</span>
 
 <span class="comment">// Usage</span>
 <span class="kw">const</span> result = <span class="kw">await</span> <span class="fn">uploadCall</span>(<span class="str">'./call-recording.mp3'</span>, {
+  campaign_id: <span class="str">'your_campaign_id'</span>,
   agent_name: <span class="str">'John Smith'</span>,
   agent_code: <span class="str">'AGT001'</span>,
   call_type: <span class="str">'OUTBOUND'</span>,
-  call_date: <span class="str">'2025-12-08T09:30:00Z'</span>,
+  call_date: <span class="str">'2026-03-30T09:30:00Z'</span>,
   client_reference: <span class="str">'CRM-REF-98765'</span>,
 });
 
@@ -1056,10 +1134,11 @@ form.<span class="fn">Add</span>(fileContent, <span class="str">"file"</span>, <
 
 <span class="comment">// Add metadata</span>
 <span class="kw">var</span> metadata = JsonSerializer.<span class="fn">Serialize</span>(<span class="kw">new</span> {
+    campaign_id = <span class="str">"your_campaign_id"</span>,
     agent_name = <span class="str">"John Smith"</span>,
     agent_code = <span class="str">"AGT001"</span>,
     call_type = <span class="str">"OUTBOUND"</span>,
-    call_date = <span class="str">"2025-12-08T09:30:00Z"</span>,
+    call_date = <span class="str">"2026-03-30T09:30:00Z"</span>,
     client_reference = <span class="str">"CRM-REF-98765"</span>
 });
 form.<span class="fn">Add</span>(<span class="kw">new</span> <span class="fn">StringContent</span>(metadata), <span class="str">"metadata"</span>);
@@ -1173,8 +1252,8 @@ Console.<span class="fn">WriteLine</span>(result);</pre>
         <table>
           <thead><tr><th>Limit</th><th>Value</th></tr></thead>
           <tbody>
-            <tr><td>Requests per minute</td><td><strong>20</strong> per campaign</td></tr>
-            <tr><td>Burst capacity</td><td><strong>10</strong> concurrent requests</td></tr>
+            <tr><td>Requests per minute</td><td><strong>100</strong> per organisation</td></tr>
+            <tr><td>Concurrent connections</td><td><strong>5–10</strong> recommended</td></tr>
             <tr><td>Maximum file size</td><td><strong>50 MB</strong></td></tr>
           </tbody>
         </table>
@@ -1187,8 +1266,11 @@ Console.<span class="fn">WriteLine</span>(result);</pre>
     <!-- Campaign Routing -->
     <div class="section" id="campaign-routing">
       <h2>Campaign Routing</h2>
-      <p>Each API key is tied to one campaign. The key determines which campaign receives the uploaded call.</p>
-      <p>To upload calls to multiple campaigns, generate a separate API key for each campaign via <strong>Settings → API</strong>, then use the corresponding key when uploading to each campaign.</p>
+      <p>Your API key is scoped to your <strong>organisation</strong>, not a single campaign. To route calls to the correct campaign, include <code>campaign_id</code> in the upload metadata.</p>
+      <p>Use the <a href="#discovery" style="color: var(--accent);">Discovery API</a> (<code>GET /api/v1/campaigns</code>) to list all available campaigns and their IDs.</p>
+      <div class="callout tip">
+        <strong>💡 One key, many campaigns:</strong> You only need one API key for your entire organisation. Route calls by changing the <code>campaign_id</code> in each upload request.
+      </div>
     </div>
 
     <!-- Agent Linking -->
